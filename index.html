@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwapShare Website</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7f6;
+    color: #222;
+}
+
+header {
+    background: #087f5b;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+
+nav {
+    background: #056044;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 15px;
+    font-weight: bold;
+}
+
+nav button {
+    background: white;
+    color: #056044;
+}
+
+button:hover {
+    opacity: .8;
+}
+
+section {
+    padding: 20px;
+    max-width: 950px;
+    margin: auto;
+}
+
+.hero {
+    text-align: center;
+    background: #d8f3e8;
+    padding: 35px 15px;
+    max-width: none;
+}
+
+.hero button, .main-btn {
+    background: #087f5b;
+    color: white;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.products {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
+    gap: 18px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #ddd;
+}
+
+.card img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 7px;
+}
+
+.card button {
+    width: 100%;
+    margin-top: 7px;
+    background: #087f5b;
+    color: white;
+}
+
+.card .delete {
+    background: #dc3545;
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    background: #056044;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    margin-top: 30px;
+}
+
+#requests {
+    background: white;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+.request-card {
+    padding: 15px;
+    background: #f4f7f6;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.empty {
+    text-align: center;
+    color: #777;
+    padding: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>SwapShare</h1>
+<p>Share • Swap • Connect</p>
+</header>
+
+<nav>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('market')">Marketplace</button>
+<button onclick="showPage('post')">Post Item</button>
+<button onclick="showPage('requests')">My Requests</button>
+</nav>
+
+<section class="hero" id="home">
+<h2>Welcome to SwapShare!</h2>
+<p>Exchange your unused items with other students.</p>
+<button class="main-btn" onclick="showPage('market')">
+Explore Items
+</button>
+</section>
+
+<section id="market" class="hidden">
+
+<h2>Marketplace</h2>
+
+<input id="searchInput"
+placeholder="Search item name..."
+oninput="searchItems()">
+
+<button class="main-btn" onclick="searchItems()">Search</button>
+<button class="main-btn" onclick="clearSearch()">Clear Search</button>
+
+<div class="products" id="products"></div>
+
+</section>
+
+<section id="post" class="hidden">
+
+<h2>Post Your Item</h2>
+
+<form id="postForm">
+
+<input id="itemName"
+placeholder="Item Name" required>
+
+<textarea id="itemDescription"
+placeholder="Item Description" required></textarea>
+
+<input id="itemImage"
+type="url" placeholder="Image URL (optional)">
+
+<button class="main-btn" type="submit">
+Post Item
+</button>
+
+</form>
+
+</section>
+
+<section id="requests" class="hidden">
+
+<h2>My Swap Requests</h2>
+
+<div id="requestList"></div>
+
+</section>
+
+<footer>
+<p>© 2026 SwapShare Website</p>
+<p>Share • Exchange • Connect</p>
+</footer>
+
+<script>
+
+// SAVE AND LOAD DATA
+
+let items = JSON.parse(
+    localStorage.getItem("swapshare_items") || "null"
+);
+
+if (!items) {
+    items = [
+        {
+            id: 1,
+            name: "School Books",
+            description: "Good condition",
+            image: "https://placehold.co/400x300?text=Books",
+            owner: "Student 1"
+        },
+        {
+            id: 2,
+            name: "School Bag",
+            description: "Used but clean",
+            image: "https://placehold.co/400x300?text=School+Bag",
+            owner: "Student 2"
+        },
+        {
+            id: 3,
+            name: "Rubber Shoes",
+            description: "Good condition",
+            image: "https://placehold.co/400x300?text=Shoes",
+            owner: "Student 3"
+        }
+    ];
+    saveItems();
+}
+
+let requests = JSON.parse(
+    localStorage.getItem("swapshare_requests") || "[]"
+);
+
+function saveItems() {
+    localStorage.setItem(
+        "swapshare_items",
+        JSON.stringify(items)
+    );
+}
+
+function saveRequests() {
+    localStorage.setItem(
+        "swapshare_requests",
+        JSON.stringify(requests)
+    );
+}
+
+// PAGE NAVIGATION
+
+function showPage(page) {
+
+    ["home","market","post","requests"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+    });
+
+    document.getElementById(page).classList.remove("hidden");
+
+    if (page === "market") renderItems();
+    if (page === "requests") renderRequests();
+
+    window.scrollTo(0,0);
+}
+
+// DISPLAY ITEMS
+
+function renderItems(search = "") {
+
+    let products = document.getElementById("products");
+
+    products.replaceChildren();
+
+    let filtered = items.filter(item =>
+        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.description.toLowerCase().includes(search.toLowerCase())
+    );
+
+    if (filtered.length === 0) {
+        products.innerHTML =
+        '<p class="empty">No items found.</p>';
+        return;
+    }
+
+    filtered.forEach(item => {
+
+        let card = document.createElement("div");
+        card.className = "card";
+
+        if (item.image) {
+            let img = document.createElement("img");
+            img.src = item.image;
+            img.alt = item.name;
+            img.onerror = function() {
+                this.remove();
+            };
+            card.appendChild(img);
+        }
+
+        let title = document.createElement("h3");
+        title.textContent = item.name;
+
+        let description = document.createElement("p");
+        description.textContent = item.description;
+
+        let owner = document.createElement("p");
+        owner.textContent = "Seller: " + item.owner;
+
+        let swap = document.createElement("button");
+        swap.textContent = "Swap Now";
+        swap.onclick = () => swapItem(item.id);
+
+        let contact = document.createElement("button");
+        contact.textContent = "Contact Seller";
+        contact.onclick = () => contactSeller(item.id);
+
+        let del = document.createElement("button");
+        del.textContent = "Delete Item";
+        del.className = "delete";
+        del.onclick = () => deleteItem(item.id);
+
+        card.append(
+            title,
+            description,
+            owner,
+            swap,
+            contact,
+            del
+        );
+
+        products.appendChild(card);
+    });
+}
+
+// SEARCH
+
+function searchItems() {
+    let value = document.getElementById("searchInput").value;
+    renderItems(value);
+}
+
+// CLEAR SEARCH
+
+function clearSearch() {
+    document.getElementById("searchInput").value = "";
+    renderItems();
+}
+
+// POST ITEM
+
+document.getElementById("postForm")
+.addEventListener("submit", function(e) {
+
+    e.preventDefault();
+
+    let name = document.getElementById("itemName").value.trim();
+    let description = document.getElementById("itemDescription").value.trim();
+    let image = document.getElementById("itemImage").value.trim();
+
+    if (!name || !description) {
+        alert("Please complete all fields.");
+        return;
+    }
+
+    let newItem = {
+        id: Date.now(),
+        name: name,
+        description: description,
+        image: image,
+        owner: "You"
+    };
+
+    items.unshift(newItem);
+
+    saveItems();
+
+    this.reset();
+
+    alert("Item posted successfully!");
+
+    showPage("market");
+});
+
+// SWAP NOW
+
+function swapItem(id) {
+
+    let item = items.find(i => i.id === id);
+
+    if (!item) return;
+
+    let existing = requests.find(r =>
+        r.itemId === id && r.status === "Pending"
+    );
+
+    if (existing) {
+        alert("A pending swap request already exists for this item.");
+        return;
+    }
+
+    if (!confirm("Send swap request for " + item.name + "?")) return;
+
+    requests.push({
+        id: Date.now(),
+        itemId: item.id,
+        itemName: item.name,
+        seller: item.owner,
+        status: "Pending"
+    });
+
+    saveRequests();
+
+    alert("Swap request successfully created!");
+
+}
+
+// CONTACT SELLER
+
+function contactSeller(id) {
+
+    let item = items.find(i => i.id === id);
+
+    if (!item) return;
+
+    alert(
+        "ITEM: " + item.name +
+        "\nSELLER: " + item.owner +
+        "\n\nThis is a demo contact feature."
+    );
+}
+
+// DELETE ITEM
+
+function deleteItem(id) {
+
+    let item = items.find(i => i.id === id);
+
+    if (!item) return;
+
+    if (!confirm("Are you sure you want to delete " + item.name + "?")) {
+        return;
+    }
+
+    items = items.filter(i => i.id !== id);
+
+    saveItems();
+
+    requests = requests.filter(r => r.itemId !== id);
+    saveRequests();
+
+    alert("Item deleted successfully!");
+
+    renderItems(
+        document.getElementById("searchInput").value
+    );
+}
+
+// REQUEST LIST
+
+function renderRequests() {
+
+    let list = document.getElementById("requestList");
+
+    list.replaceChildren();
+
+    if (requests.length === 0) {
+        list.innerHTML =
+        '<p class="empty">No swap requests yet.</p>';
+        return;
+    }
+
+    requests.forEach(request => {
+
+        let card = document.createElement("div");
+        card.className = "request-card";
+
+        let title = document.createElement("h3");
+        title.textContent = request.itemName;
+
+        let seller = document.createElement("p");
+        seller.textContent = "Seller: " + request.seller;
+
+        let status = document.createElement("p");
+        status.textContent = "Status: " + request.status;
+
+        card.append(title, seller, status);
+
+        if (request.status === "Pending") {
+
+            let cancel = document.createElement("button");
+            cancel.textContent = "Cancel Request";
+
+            cancel.className = "delete";
+
+            cancel.onclick = function() {
+                if (!confirm("Cancel this request?")) return;
+
+                requests = requests.filter(r =>
+                    r.id !== request.id
+                );
+
+                saveRequests();
+                renderRequests();
+            };
+
+            card.appendChild(cancel);
+        }
+
+        list.appendChild(card);
+    });
+}
+
+// INITIAL DISPLAY
+
+renderItems();
+
+</script>
+
+</body>
+</html>     
